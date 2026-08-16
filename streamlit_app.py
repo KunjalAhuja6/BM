@@ -71,10 +71,23 @@ with summary_tab:
                 if action_items:
                     st.subheader("Action items")
                     st.dataframe(action_items["actions"], use_container_width=True)
-    if st.session_state.get("transcript_id") and st.button("Add latest action items to tracker"):
-        tracked = call_api("POST", "/track", json={"transcript_id": st.session_state["transcript_id"]})
-        if tracked is not None:
-            st.success(f"Added {len(tracked['created_action_ids'])} action item(s) to the tracker.")
+    ##########
+    if st.session_state.get("transcript_id"):
+        st.subheader("Export")
+        if st.button("Prepare export"):
+            resp = requests.get(f"{api_url}/export", params={"transcript_id": st.session_state["transcript_id"]})
+            if resp.status_code == 200:
+                st.session_state["export_content"] = resp.content
+            else:
+                st.error("Export failed.")
+        if st.session_state.get("export_content"):
+            st.download_button(
+                label="Download Markdown",
+                data=st.session_state["export_content"],
+                file_name=f"export_{st.session_state['transcript_id']}.md",
+                mime="text/markdown",
+            )
+###########
 
 with tracker_tab:
     status_filter = st.selectbox("Filter by status", ["all", "open", "done"], index=0)
